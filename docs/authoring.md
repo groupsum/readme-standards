@@ -15,6 +15,9 @@ Generated blocks use standalone markers:
 
 Authors may add explanations outside those markers. Render only replaces marked content.
 Repair moves complete known sections, inserts omissions, and normalizes group separators.
+Repair also updates the legacy installer headings to the current "Install with" titles.
+When adopting the standard, remove handwritten copies of the generated installer
+commands and package badges. Keep package-specific setup guidance outside the markers.
 Unknown headings, duplicates, malformed markers, or an ambiguous preamble require manual
 resolution. The renderer does not invent or overwrite behavioral explanations.
 

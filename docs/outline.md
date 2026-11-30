@@ -14,9 +14,9 @@ Every row is required once. H1 is the manifest package name; every other label i
 | H2 | Getting Started | package | container |
 | H3 | Prerequisites | getting-started | authored |
 | H3 | Installation | getting-started | container |
-| H4 | uv | installation | generated |
-| H4 | pip | installation | generated |
-| H4 | Poetry | installation | generated |
+| H4 | Install with uv | installation | generated |
+| H4 | Install with pip | installation | generated |
+| H4 | Install with Poetry | installation | generated |
 | H3 | Quick Start | getting-started | container |
 | H4 | Example | quick-start | example |
 | H4 | Expected Result | quick-start | authored |
