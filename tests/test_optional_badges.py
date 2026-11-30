@@ -85,8 +85,8 @@ def test_ssot_badge_cli_reads_ci_report(configured_package, validation_report, c
         "schemaVersion": 1,
         "label": "SSOT Governance",
         "message": "passing",
-        "color": "166534",
-        "labelColor": "1E293B",
+        "color": "24654A",
+        "labelColor": "292421",
     }
 
 

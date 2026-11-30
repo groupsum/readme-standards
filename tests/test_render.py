@@ -111,13 +111,16 @@ def test_palette_covers_static_badges_live_metrics_and_custom_images(package):
     colors = {}
     for label, image in badge_images.items():
         query = parse_qs(urlsplit(image).query)
-        assert query["labelColor"] == ["1E293B"]
+        assert query["labelColor"] == ["292421"]
         colors[label] = query["color"][0]
-    assert colors["pypi"] == colors["pypi downloads"] == colors["Certification"] == "92400E"
-    assert colors["GHCR pull metrics"] == colors["Python"] == colors["Notice"] == "475569"
-    assert colors["Monthly npm downloads"] == colors["README hits"] == "0E7490"
+    assert colors["pypi"] == colors["pypi downloads"] == colors["Certification"] == "805500"
+    assert colors["GHCR pull metrics"] == colors["Python"] == colors["Notice"] == "5F584F"
+    assert colors["Monthly npm downloads"] == colors["README hits"] == "08704E"
     assert len({colors[label] for label in ("npm", "crates", "ghcr")}) == 3
-    assert len({colors[label] for label in ("README standards", "Tests", "Evidence")}) == 3
+    assert {colors[label] for label in ("Source version", "Layer", "License")} == {"994525"}
+    assert {colors[label] for label in ("README standards", "Tests", "Governance", "Evidence")} == {
+        "67437E"
+    }
     assert urlsplit(badge_images["npm"]).path == "/npm/v/%40example%2Fpkg"
 
 
@@ -125,8 +128,8 @@ def test_lifecycle_and_certification_colors_follow_declared_status(package):
     package.settings["lifecycle"] = "retired"
     package.settings["statuses"]["certification"]["label"] = "verified"
     markup = branding(package)
-    assert 'message=retired&amp;labelColor=1E293B&amp;color=991B1B"' in markup
-    assert 'message=verified&amp;labelColor=1E293B&amp;color=166534"' in markup
+    assert 'message=retired&amp;labelColor=292421&amp;color=A32E46"' in markup
+    assert 'message=verified&amp;labelColor=292421&amp;color=24654A"' in markup
 
 
 def test_wrong_badge_or_counter_cannot_pass(package):
