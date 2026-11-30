@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass
 
 POLICY_VERSION = "package-guide-v1"
+LEGACY_INSTALLATION_TITLES = {"uv": "uv", "pip": "pip", "Poetry": "poetry"}
 
 
 @dataclass(frozen=True)
@@ -25,9 +26,9 @@ SECTIONS = (
     Section("getting-started", "Getting Started", 2, "package", "container"),
     Section("prerequisites", "Prerequisites", 3, "getting-started"),
     Section("installation", "Installation", 3, "getting-started", "container"),
-    Section("uv", "uv", 4, "installation", "generated"),
-    Section("pip", "pip", 4, "installation", "generated"),
-    Section("poetry", "Poetry", 4, "installation", "generated"),
+    Section("uv", "Install with uv", 4, "installation", "generated"),
+    Section("pip", "Install with pip", 4, "installation", "generated"),
+    Section("poetry", "Install with Poetry", 4, "installation", "generated"),
     Section("quick-start", "Quick Start", 3, "getting-started", "container"),
     Section("example", "Example", 4, "quick-start", "example"),
     Section("expected-result", "Expected Result", 4, "quick-start"),

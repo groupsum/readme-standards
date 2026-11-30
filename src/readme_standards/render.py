@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from .config import ConfigurationError, Package
 from .document import PARSER, block, parse, region_errors
-from .policy import SECTIONS
+from .policy import LEGACY_INSTALLATION_TITLES, SECTIONS
 
 REGISTRY_ORDER = ("pypi", "crates", "npm", "ghcr")
 LABEL_COLOR = "1E293B"
@@ -379,7 +379,8 @@ def repair(text: str, package: Package) -> str:
         raise ConfigurationError(
             "content precedes the first heading; move it manually before repair"
         )
-    known = {section.title: section for section in SECTIONS}
+    known = {section.title: section.id for section in SECTIONS}
+    known.update(LEGACY_INSTALLATION_TITLES)
     bodies = {}
     for index, heading in enumerate(headings):
         is_title = heading.level == 1 and heading.title == package.name
@@ -387,7 +388,7 @@ def repair(text: str, package: Package) -> str:
             raise ConfigurationError(
                 f"unknown heading {heading.title!r}; map it manually before repair"
             )
-        key = "package" if is_title else known[heading.title].id
+        key = "package" if is_title else known[heading.title]
         if key in bodies:
             raise ConfigurationError(
                 f"duplicate heading {heading.title!r}; resolve manually before repair"

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .config import ConfigurationError, Package, load_package
 from .document import PARSER, block, parse, visible
-from .policy import SECTIONS, outline
+from .policy import LEGACY_INSTALLATION_TITLES, SECTIONS, outline
 from .render import SECTION_REGIONS, fragments, region_spans
 
 
@@ -50,6 +50,8 @@ def check(package: Package) -> list[Diagnostic]:
         fail("heading.preamble", "the package-name H1 must be the first document element")
     expected = outline(package.name)
     by_title = {row["title"]: row for row in expected[1:]}
+    by_id = {row["id"]: row for row in expected}
+    by_title.update({title: by_id[key] for title, key in LEGACY_INSTALLATION_TITLES.items()})
     order = {row["id"]: i for i, row in enumerate(expected)}
 
     def row_for(heading):

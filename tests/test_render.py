@@ -31,6 +31,17 @@ def test_missing_heading_is_inserted_without_fabricating_prose(package):
     assert any(d.rule.startswith("content.") for d in check(package))
 
 
+def test_legacy_installer_headings_pass_and_repair_updates_them(package):
+    original = package.readme.read_text("utf-8")
+    legacy = original
+    for installer in ("uv", "pip", "Poetry"):
+        legacy = legacy.replace(f"#### Install with {installer}\n", f"#### {installer}\n")
+    assert legacy != original
+    package.readme.write_text(legacy, encoding="utf-8")
+    assert check(package) == []
+    assert repair(legacy, package) == original
+
+
 @pytest.mark.parametrize(
     "extra", ["\n## Unknown\n\nKeep this content.\n", "\n### Summary\n\nDuplicate prose.\n"]
 )
