@@ -50,7 +50,7 @@ Catalog example (shared path resolved relative to the package's pyproject.toml):
 [brands.groupsum]
 name = "Groupsum"
 homepage = "https://github.com/groupsum/readme-standards"
-logo_url = "https://raw.githubusercontent.com/groupsum/readme-standards/master/docs/assets/readme-standards.svg"
+logo_url = "https://raw.githubusercontent.com/groupsum/readme-standards/master/docs/assets/readme-standards.png"
 logo_alt = "Groupsum README Standards"
 ```
 
