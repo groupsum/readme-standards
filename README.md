@@ -1,7 +1,7 @@
 # readme-standards
 
 <!-- readme-standards:begin branding -->
-<p align="center"><a href="https://github.com/groupsum/readme-standards"><img src="https://raw.githubusercontent.com/groupsum/readme-standards/master/docs/assets/readme-standards.svg" alt="Groupsum README Standards" width="300"></a></p>
+<p align="center"><a href="https://github.com/groupsum/readme-standards"><img src="https://raw.githubusercontent.com/groupsum/readme-standards/master/docs/assets/readme-standards.png" alt="Groupsum README Standards" width="300"></a></p>
 <p align="center"><strong>readme-standards</strong></p>
 <p align="center">Versioned package README generation, authoring checks, and pytest gates.</p>
 <p align="center">
