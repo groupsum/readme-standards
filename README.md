@@ -241,6 +241,8 @@ Pytest supplies collection and reporting; markdown-it-py supplies the CommonMark
 ### Project Links
 
 <!-- readme-standards:begin project-links -->
+- [Authoring Guide](https://github.com/groupsum/readme-standards/blob/master/docs/authoring.md)
+- [Configuration](https://github.com/groupsum/readme-standards/blob/master/docs/configuration.md)
 - [Documentation](https://github.com/groupsum/readme-standards/tree/master/docs)
 - [Homepage](https://github.com/groupsum/readme-standards)
 - [Issues](https://github.com/groupsum/readme-standards/issues)

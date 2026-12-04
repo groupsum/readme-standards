@@ -18,7 +18,9 @@ keywords = [
     "documentation",
     "readme generator",
     "readme linter",
+    "readme validation",
     "documentation standards",
+    "package documentation",
     "badge generation",
     "python packaging",
     "pytest plugin",
@@ -29,6 +31,7 @@ classifiers = [
     "Environment :: Console",
     "Framework :: Pytest",
     "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
@@ -45,6 +48,8 @@ Homepage = "https://github.com/groupsum/readme-standards"
 Repository = "https://github.com/groupsum/readme-standards"
 Documentation = "https://github.com/groupsum/readme-standards/tree/master/docs"
 Issues = "https://github.com/groupsum/readme-standards/issues"
+Configuration = "https://github.com/groupsum/readme-standards/blob/master/docs/configuration.md"
+"Authoring Guide" = "https://github.com/groupsum/readme-standards/blob/master/docs/authoring.md"
 
 [project.scripts]
 readme-standards = "readme_standards.cli:main"
