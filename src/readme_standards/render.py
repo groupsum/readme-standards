@@ -90,10 +90,11 @@ def registry_url(registry: str, name: str) -> str:
 
 def branding(package: Package) -> str:
     settings, project, brand = package.settings, package.project, package.brand
+    distributions = package.distributions
     facts = []
     metrics = []
     for registry in REGISTRY_ORDER:
-        distribution = settings["distributions"].get(registry)
+        distribution = distributions.get(registry)
         if not distribution:
             continue
         name = distribution["name"]
@@ -244,7 +245,8 @@ def fenced(text: str, language: str) -> str:
 
 def fragments(package: Package) -> dict[str, str]:
     data = {"branding": branding(package)}
-    distribution = package.settings["distributions"].get("pypi")
+    distributions = package.distributions
+    distribution = distributions.get("pypi")
     name = distribution["name"] if distribution else None
     for installer, command in (
         ("uv", "uv add"),
@@ -308,7 +310,7 @@ def fragments(package: Package) -> dict[str, str]:
     links += [
         f"- [{registry}: {d['name']}]({registry_url(registry, d['name'])})"
         for registry in REGISTRY_ORDER
-        if (d := package.settings["distributions"].get(registry))
+        if (d := distributions.get(registry))
     ]
     data["project-links"] = "\n".join(links)
     data["license"] = (

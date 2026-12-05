@@ -30,6 +30,10 @@ badges get their own row before navigation.
 The artwork, identity, description, and navigation each have their own centered row.
 Exactly one horizontal rule follows the fragment before Overview.
 
+Source-only uv roots omit PyPI badges, download badges, and generated PyPI links.
+They still show repository branding and configured checks. Published members show
+their own registry badges in their package READMEs.
+
 Published PyPI/npm packages use monthly downloads; crates.io uses total downloads.
 GHCR is not assigned a fabricated download count: pull metrics display unavailable unless
 an explicitly scoped custom metric is configured. Unpublished projects display unpublished,
