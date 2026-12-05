@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from .config import ConfigurationError, Package
 from .document import PARSER, block, parse, region_errors
-from .policy import LEGACY_INSTALLATION_TITLES, SECTIONS
+from .workspace import workspace_members
 
 REGISTRY_ORDER = ("pypi", "crates", "npm", "ghcr")
 LABEL_COLOR = "292421"
@@ -47,17 +47,6 @@ COMMUNITY_BADGES = (
     ("discord", "Discord", "Join", "5865F2"),
     ("crude", "Crude", "Discuss", VERIFICATION_COLOR),
     ("github_discussions", "GitHub Discussions", "Discuss", SLATE),
-)
-
-NAVIGATION = (
-    ("Overview", "overview"),
-    ("Installation", "installation"),
-    ("Quick Start", "quick-start"),
-    ("Usage", "usage"),
-    ("API", "public-api-and-import-surfaces"),
-    ("Contributing", "contributing"),
-    ("Governance", "governance"),
-    ("License", "license"),
 )
 
 
@@ -138,28 +127,40 @@ def branding(package: Package) -> str:
             )
     manifest_url = package.source_url("pyproject.toml")
     python = project.get("requires-python")
-    facts.extend(
-        [
-            shield_badge("Source version", project["version"], manifest_url, FACT_COLOR),
-            shield_badge(
-                "Python",
-                python if python is not None else "not declared",
-                manifest_url,
-                FACT_COLOR if python is not None else SLATE,
-            ),
-            shield_badge("Layer", settings["layer"], manifest_url, FACT_COLOR),
-            shield_badge(
-                "Lifecycle",
-                settings["lifecycle"],
-                package.source_url("README.md") + "#lifecycle-and-migration",
-                LIFECYCLE_COLORS[settings["lifecycle"]],
-            ),
-            shield_badge(
-                "License",
-                project["license"],
-                package.source_url(settings["license_file"]),
-                FACT_COLOR,
-            ),
+    if package.is_workspace:
+        facts.append(shield_badge("Workspace", "uv", manifest_url, FACT_COLOR))
+        if package.version:
+            facts.append(
+                shield_badge("Workspace version", package.version, manifest_url, FACT_COLOR)
+            )
+        if python:
+            facts.append(shield_badge("Workspace Python", python, manifest_url, FACT_COLOR))
+    else:
+        facts.extend(
+            [
+                shield_badge("Source version", package.version, manifest_url, FACT_COLOR),
+                shield_badge(
+                    "Python",
+                    python if python is not None else "not declared",
+                    manifest_url,
+                    FACT_COLOR if python is not None else SLATE,
+                ),
+                shield_badge("Layer", settings["layer"], manifest_url, FACT_COLOR),
+                shield_badge(
+                    "Lifecycle",
+                    settings["lifecycle"],
+                    package.source_url("README.md") + "#lifecycle-and-migration",
+                    LIFECYCLE_COLORS[settings["lifecycle"]],
+                ),
+            ]
+        )
+    facts.append(
+        shield_badge(
+            "License", package.license, package.source_url(settings["license_file"]), FACT_COLOR
+        )
+    )
+    if "notice_file" in settings or not package.is_workspace:
+        facts.append(
             shield_badge(
                 "Notice",
                 "attribution" if "notice_file" in settings else "not required",
@@ -167,9 +168,8 @@ def branding(package: Package) -> str:
                 if "notice_file" in settings
                 else package.source_url(settings.get("readme", "README.md")) + "#notices",
                 FACT_COLOR if "notice_file" in settings else SLATE,
-            ),
-        ]
-    )
+            )
+        )
     readme_url = package.source_url(settings.get("readme", "README.md"))
     # No branch/version in the counter identity: package traffic survives releases.
     identity = (
@@ -181,27 +181,38 @@ def branding(package: Package) -> str:
             if p and p != "."
         )
     )
-    metrics.append(
-        badge(
-            "README hits",
-            package.name,
-            readme_url,
-            f"https://hits.sh/{quote(identity, safe='/')}.svg?label=README%20hits"
-            f"&labelColor={LABEL_COLOR}&color={METRIC_COLOR}",
+    if not package.is_workspace:
+        metrics.append(
+            badge(
+                "README hits",
+                package.name,
+                readme_url,
+                f"https://hits.sh/{quote(identity, safe='/')}.svg?label=README%20hits"
+                f"&labelColor={LABEL_COLOR}&color={METRIC_COLOR}",
+            )
         )
-    )
-    statuses = settings["statuses"]
-    certification_color = CERTIFICATION_COLORS[statuses["certification"]["label"]]
+    statuses = settings.get("statuses", {})
     evidence = [
-        shield_badge(label, statuses[key]["label"], statuses[key]["url"], color)
-        for key, label, color in (
-            ("readme", "README standards", VERIFICATION_COLOR),
-            ("tests", "Tests", VERIFICATION_COLOR),
-            ("certification", "Certification", certification_color),
-            ("governance", "Governance", VERIFICATION_COLOR),
-            ("evidence", "Evidence", VERIFICATION_COLOR),
+        shield_badge(
+            label,
+            status["label"],
+            status["url"],
+            CERTIFICATION_COLORS[status["label"]] if key == "certification" else VERIFICATION_COLOR,
         )
+        for key, label in (
+            ("readme", "README standards"),
+            ("tests", "Tests"),
+            ("certification", "Certification"),
+            ("governance", "Governance"),
+            ("evidence", "Evidence"),
+        )
+        if (status := statuses.get(key))
+        and not (package.is_workspace and status["label"].casefold() == "not applicable")
     ]
+    if workflow := settings.get("ci_workflow"):
+        workflow_url = f"{settings['repository']}/actions/workflows/{workflow}"
+        image = f"{workflow_url}/badge.svg?branch={quote(settings['ref'], safe='')}"
+        evidence.insert(0, badge("CI", "workflow status", workflow_url, image))
     if governance := settings.get("ssot_governance"):
         endpoint = quote(governance["badge_endpoint"], safe="")
         evidence.append(
@@ -222,7 +233,7 @@ def branding(package: Package) -> str:
         f'<img src="{html.escape(brand["logo_url"], quote=True)}" '
         f'alt="{html.escape(brand["logo_alt"], quote=True)}" width="300"></a></p>',
         f'<p align="center"><strong>{html.escape(package.name)}</strong></p>',
-        f'<p align="center">{html.escape(project.get("description", ""))}</p>',
+        f'<p align="center">{html.escape(package.description)}</p>',
     ]
     rows.extend(
         '<p align="center">\n' + "\n".join(row) + "\n</p>"
@@ -231,7 +242,9 @@ def branding(package: Package) -> str:
     )
     rows.append(
         '<p align="center">'
-        + " · ".join(f'<a href="#{anchor}">{label}</a>' for label, anchor in NAVIGATION)
+        + " · ".join(
+            f'<a href="#{anchor}">{label}</a>' for label, anchor in package.policy.navigation
+        )
         + "</p>"
     )
     return "\n".join(rows)
@@ -243,8 +256,41 @@ def fenced(text: str, language: str) -> str:
     return f"{fence}{language}\n{text.rstrip()}\n{fence}"
 
 
+def markdown_text(value: str) -> str:
+    return html.escape(value).translate({ord(char): f"&#{ord(char)};" for char in "|[]*_#`\\"})
+
+
+def workspace_table(package: Package) -> str:
+    rows = ["| Member | Purpose | README | Registry |", "| --- | --- | --- | --- |"]
+    for member in workspace_members(package.root):
+        links = ", ".join(
+            f"[{registry}]({registry_url(registry, member.distributions[registry])})"
+            for registry in REGISTRY_ORDER
+            if registry in member.distributions
+        )
+        readme = package.source_url(member.readme)
+        purpose = markdown_text(" ".join(member.description.split()))
+        rows.append(
+            f"| {markdown_text(member.name)} | {purpose} | [README]({readme}) | {links or '—'} |"
+        )
+    return "\n".join(rows)
+
+
 def fragments(package: Package) -> dict[str, str]:
     data = {"branding": branding(package)}
+    legal = {
+        "license": (
+            f"Licensed under `{package.license}`. "
+            f"See [LICENSE]({package.source_url(package.settings['license_file'])})."
+        ),
+        "notices": (
+            f"See [NOTICE]({package.source_url(package.settings['notice_file'])}) for attribution."
+            if "notice_file" in package.settings
+            else "No separate NOTICE file is declared. Review the license and bundled third-party attributions."
+        ),
+    }
+    if package.is_workspace:
+        return {**data, "workspace.members": workspace_table(package), **legal}
     distributions = package.distributions
     distribution = distributions.get("pypi")
     name = distribution["name"] if distribution else None
@@ -313,16 +359,7 @@ def fragments(package: Package) -> dict[str, str]:
         if (d := distributions.get(registry))
     ]
     data["project-links"] = "\n".join(links)
-    data["license"] = (
-        f"Licensed under `{package.project['license']}`. "
-        f"See [LICENSE]({package.source_url(package.settings['license_file'])})."
-    )
-    data["notices"] = (
-        f"See [NOTICE]({package.source_url(package.settings['notice_file'])}) for attribution."
-        if "notice_file" in package.settings
-        else "No separate NOTICE file is declared. Review the license and bundled third-party attributions."
-    )
-    return data
+    return {**data, **legal}
 
 
 def region_spans(text: str) -> list[tuple[str, int, int]]:
@@ -353,7 +390,10 @@ def region_spans(text: str) -> list[tuple[str, int, int]]:
 
 
 def render(text: str, package: Package) -> str:
-    data = fragments(package)
+    return _render(text, fragments(package))
+
+
+def _render(text: str, data: dict[str, str]) -> str:
     spans = region_spans(text)
     unknown = [name for name, _, _ in spans if name not in data]
     if unknown:
@@ -361,19 +401,6 @@ def render(text: str, package: Package) -> str:
     for name, start, end in reversed(spans):
         text = text[:start] + block(name, data[name]) + text[end:]
     return text
-
-
-SECTION_REGIONS = {
-    "uv": "installation.uv",
-    "pip": "installation.pip",
-    "poetry": "installation.poetry",
-    "example": "example.quick-start",
-    "common-workflows": "example.usage",
-    "entry-points": "entry-points",
-    "project-links": "project-links",
-    "license": "license",
-    "notices": "notices",
-}
 
 
 def repair(text: str, package: Package) -> str:
@@ -388,8 +415,9 @@ def repair(text: str, package: Package) -> str:
         raise ConfigurationError(
             "content precedes the first heading; move it manually before repair"
         )
-    known = {section.title: section.id for section in SECTIONS}
-    known.update(LEGACY_INSTALLATION_TITLES)
+    policy = package.policy
+    known = {section.title: section.id for section in policy.sections}
+    known.update(policy.legacy_titles)
     bodies = {}
     for index, heading in enumerate(headings):
         is_title = heading.level == 1 and heading.title == package.name
@@ -416,12 +444,13 @@ def repair(text: str, package: Package) -> str:
         title_body = block("branding", data["branding"]) + (
             "\n\n" + title_body if title_body else ""
         )
-    output = [f"# {package.name}", "", title_body]
-    for section in SECTIONS:
+    title = markdown_text(package.name) if package.is_workspace else package.name
+    output = [f"# {title}", "", title_body]
+    for section in policy.sections:
         if section.level == 2:
             output.extend(["", "---"])
         body = bodies.get(section.id, "")
-        region = SECTION_REGIONS.get(section.id)
+        region = policy.regions.get(section.id)
         if region and not any(name == region for name, _, _ in region_spans(body)):
             body = block(region, data[region]) + ("\n\n" + body if body else "")
         elif not body and section.content == "authored":
@@ -429,7 +458,7 @@ def repair(text: str, package: Package) -> str:
         output.extend(["", "#" * section.level + " " + section.title])
         if body:
             output.extend(["", body])
-    return render("\n".join(output).rstrip() + "\n", package)
+    return _render("\n".join(output).rstrip() + "\n", data)
 
 
 def diff(before: str, after: str, filename: str) -> str:

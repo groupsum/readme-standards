@@ -8,7 +8,7 @@ from pathlib import Path
 from .artifacts import check_wheel, run_examples
 from .check import check_package
 from .config import ConfigurationError, discover, load_package, schema
-from .policy import outline
+from .policy import POLICIES, POLICY_VERSION, outline
 from .render import diff, render, repair
 from .ssot import ssot_badge
 
@@ -37,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--policy-version", required=True, help="expected SSOT validation policy")
     command = sub.add_parser("outline")
     command.add_argument("--package", default="<package name>")
+    command.add_argument("--policy", choices=POLICIES, default=POLICY_VERSION)
     command.add_argument("--format", choices=("markdown", "json"), default="markdown")
     args = parser.parse_args(argv)
     try:
@@ -49,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(ssot_badge(package, report, args.commit, args.policy_version)))
             return 0
         if args.command == "outline":
-            rows = outline(args.package)
+            rows = outline(args.package, policy=args.policy)
             if args.format == "json":
                 print(json.dumps(rows, indent=2))
             else:
@@ -61,6 +62,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "examples":
             package = load_package(args.root)
+            if package.is_workspace:
+                raise ConfigurationError(
+                    "wheel examples require the distribution's package-guide-v1 README root"
+                )
             issues = check_package(args.root)
             if issues:
                 print("\n".join(map(str, issues)), file=sys.stderr)
@@ -68,8 +73,15 @@ def main(argv: list[str] | None = None) -> int:
             run_examples(package, args.wheel)
             print("Both declared examples passed against the installed wheel.")
             return 0
-        if args.command == "check" and args.wheel and args.all_packages:
-            raise ConfigurationError("--wheel checks one package; do not combine it with --all")
+        wheel_package = None
+        if args.command == "check" and args.wheel:
+            if args.all_packages:
+                raise ConfigurationError("--wheel checks one package; do not combine it with --all")
+            wheel_package = load_package(args.root)
+            if wheel_package.is_workspace:
+                raise ConfigurationError(
+                    "wheel checks require the distribution's package-guide-v1 README root"
+                )
         roots = discover(args.root, args.all_packages)
         issues = []
         for root in roots:
@@ -89,8 +101,8 @@ def main(argv: list[str] | None = None) -> int:
                 if not args.write:
                     continue
             issues.extend(check_package(root))
-        if args.command == "check" and args.wheel:
-            issues.extend(check_wheel(load_package(args.root), args.wheel))
+        if wheel_package:
+            issues.extend(check_wheel(wheel_package, args.wheel))
         if args.command == "check" and args.format == "json":
             print(
                 json.dumps(

@@ -17,7 +17,7 @@ in 0.1; they fail rather than being assigned an invented value.
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| policy | Yes | Exactly package-guide-v1 |
+| policy | Yes | `package-guide-v1` or `workspace-guide-v1` |
 | readme | No | Defaults to README.md |
 | brand | Yes | Key in the shared brand catalog |
 | brand_catalog | Yes | TOML catalog path, relative to the package manifest; may point above package directory |
@@ -121,7 +121,7 @@ point brand_catalog at the shared catalog, and provide the declared examples and
 ## Commands and exit codes
 
 ```text
-readme-standards outline [--package NAME] [--format markdown|json]
+readme-standards outline [--package NAME] [--policy package-guide-v1|workspace-guide-v1] [--format markdown|json]
 readme-standards schema
 readme-standards check [--root PATH] [--all] [--format text|json] [--wheel FILE]
 readme-standards scaffold [--root PATH] [--all] [--write]
@@ -151,7 +151,7 @@ Reviewed exclude patterns are needed for non-distributable fixtures and retired 
 ## Installation
 
 ```bash
-uv add --dev "readme-standards==0.1.8"
+uv add --dev "readme-standards==0.2.0"
 ```
 
 Commit the resulting dependency lock. For source development, use an explicit Git revision
@@ -166,3 +166,44 @@ unpublished PyPI declaration on a source-only uv project emits a migration warni
 and contributes no badges, downloads, or project links. Remove the declaration and
 rerender the README. A published PyPI declaration conflicts with `package = false`.
 Each publishable member can declare its own PyPI project in its own manifest.
+
+## Workspace-guide-v1
+
+Select this policy in a uv workspace root. Keep `package-guide-v1` in each member
+manifest. This example supports a virtual root without a `[project]` table:
+
+```toml
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.readme_standards]
+policy = "workspace-guide-v1"
+title = "Example Workspace"
+description = "Development and validation for the example packages."
+license = "Apache-2.0"
+license_file = "LICENSE"
+brand = "example"
+brand_catalog = "docs/brands.toml"
+repository = "https://github.com/example/workspace"
+ref = "master"
+package_path = "."
+ci_workflow = "ci.yml"
+```
+
+`title` supplies the H1. If the root has a `[project]` table, its description and
+SPDX license supply defaults for `description` and `license`. The compatibility
+badge uses the root's `requires-python` when present. Set `workspace_version` only
+when the repository has an independent workspace version. `ci_workflow` is an optional
+GitHub Actions workflow filename. Its status badge uses the configured ref as the branch.
+Workspace statuses are optional and individual status entries use the same evidence rules
+as package guides.
+
+The root uses `uv workspace metadata --locked --offline` to generate the Packages
+table. Make sure a workspace-metadata-capable uv is on PATH (CI tests with uv 0.13.6)
+and check in an up-to-date `uv.lock`. Member paths are sorted and each requires an
+existing README and a package-guide configuration. The table links to each member's
+declared published registries. Root configuration has no `distributions` or `examples`
+table. Write contributor commands and usage links in the guide's authored sections.
+
+Use `readme-standards check --root . --all` to check the workspace and members.
+Use a member's root with `check --wheel` and `examples --wheel`.

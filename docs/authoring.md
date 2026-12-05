@@ -1,6 +1,6 @@
 # Authored content
 
-All headings are generated from the policy; only the package-name H1 varies. Keep prose
+All headings are generated from the policy; only the guide's H1 varies. Keep prose
 directly in README.md. There is no required second copy of that prose in YAML or section files.
 
 ## Ownership
@@ -25,6 +25,15 @@ Scaffold inserts `AUTHOR REQUIRED` comments beneath authored leaf sections. Thes
 deliberate failures, not acceptable content. Check also rejects empty prose, unresolved
 placeholders, bare N/A/none/not-applicable statements, and long identical explanations
 repeated across sections. Structural completeness does not prove semantic adequacy.
+
+## Migrating a workspace README
+
+Select `workspace-guide-v1` in the uv root and follow its [outline](outline.md#workspace-guide-v1-outline).
+Use a scaffold preview to review the new structure, then carry existing repository prose
+into the workspace sections and keep package usage details in the member guides.
+Review repository links to old headings and preserve any anchors used by published guides.
+Render the new root guide and check the root and members with `--all`. Repair works within
+the selected policy and stops at headings it cannot map.
 
 ## What authors must explain
 
