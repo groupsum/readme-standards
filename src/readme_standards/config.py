@@ -5,6 +5,7 @@ import json
 import os
 import re
 import tomllib
+import warnings
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path, PurePosixPath
@@ -37,6 +38,14 @@ class Package:
     @property
     def readme(self) -> Path:
         return self.local(self.settings.get("readme", "README.md"))
+
+    @property
+    def distributions(self) -> dict:
+        return {
+            registry: distribution
+            for registry, distribution in self.settings.get("distributions", {}).items()
+            if self.installable or registry != "pypi"
+        }
 
     def local(self, value: str) -> Path:
         path = (self.root / value).resolve()
@@ -96,10 +105,25 @@ def load_package(root: Path) -> Package:
             or ".." in PurePosixPath(settings["package_path"]).parts
         ):
             raise ConfigurationError("package_path must be repository-relative without '..'")
-        pypi = settings["distributions"].get("pypi")
-        if pypi and canonicalize_name(pypi["name"]) != canonicalize_name(project["name"]):
-            raise ConfigurationError("PyPI badge identity must match [project].name")
-        for distribution in settings["distributions"].values():
+        installable = data.get("tool", {}).get("uv", {}).get("package", True) is not False
+        declarations = settings.get("distributions", {})
+        pypi = declarations.get("pypi")
+        if installable and not declarations:
+            raise ConfigurationError("installable package guides require distributions")
+        if pypi:
+            if not installable and pypi["published"]:
+                raise ConfigurationError("a source-only uv project cannot declare published PyPI")
+            if not installable:
+                warnings.warn(
+                    f"{root / 'pyproject.toml'}: source-only uv project ignores its PyPI "
+                    "declaration. Remove [tool.readme_standards.distributions.pypi].",
+                    stacklevel=2,
+                )
+            elif canonicalize_name(pypi["name"]) != canonicalize_name(project["name"]):
+                raise ConfigurationError("PyPI badge identity must match [project].name")
+        for registry, distribution in declarations.items():
+            if registry == "pypi" and not installable:
+                continue
             for key in ("downloads_url", "downloads_image"):
                 if key in distribution:
                     target = unquote(distribution[key]).removesuffix(".svg").removesuffix(".json")
@@ -125,13 +149,7 @@ def load_package(root: Path) -> Package:
                 raise ConfigurationError(f"brand {key} must be an absolute HTTPS URL")
         if not all(isinstance(v, str) and v.strip() for v in brand.values()):
             raise ConfigurationError("brand fields must be nonempty strings")
-        package = Package(
-            root,
-            project,
-            settings,
-            brand,
-            data.get("tool", {}).get("uv", {}).get("package", True) is not False,
-        )
+        package = Package(root, project, settings, brand, installable)
         package.readme  # Validate containment, including symlinks.
         for key in ("license_file", "notice_file"):
             if key in settings:

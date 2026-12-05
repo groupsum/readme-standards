@@ -4,7 +4,7 @@
   "title": "tool.readme_standards configuration",
   "type": "object",
   "additionalProperties": false,
-  "required": ["policy", "brand", "brand_catalog", "repository", "ref", "package_path", "layer", "lifecycle", "license_file", "distributions", "examples", "statuses"],
+  "required": ["policy", "brand", "brand_catalog", "repository", "ref", "package_path", "layer", "lifecycle", "license_file", "examples", "statuses"],
   "properties": {
     "policy": {"const": "package-guide-v1"},
     "readme": {"type": "string", "minLength": 1, "default": "README.md"},

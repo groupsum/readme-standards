@@ -29,7 +29,7 @@ in 0.1; they fail rather than being assigned an invented value.
 | license_file | Yes | Package-local legal document |
 | notice_file | No | Package-local notice when applicable |
 | exclude | No | Root-relative fnmatch patterns excluding inventory subtrees; review these as policy exceptions |
-| distributions | Yes | One or more pypi/crates/npm/ghcr declarations |
+| distributions | For installable packages | One or more pypi/crates/npm/ghcr declarations |
 | examples | Yes | quick_start and usage source/output/test declarations |
 | statuses | Yes | readme, tests, certification, governance, evidence status declarations |
 
@@ -151,7 +151,7 @@ Reviewed exclude patterns are needed for non-distributable fixtures and retired 
 ## Installation
 
 ```bash
-uv add --dev "readme-standards==0.1.7"
+uv add --dev "readme-standards==0.1.8"
 ```
 
 Commit the resulting dependency lock. For source development, use an explicit Git revision
@@ -160,3 +160,9 @@ from groupsum/readme-standards. Release through the scoped workflow in docs/rele
 ## Source-only Python projects
 
 When `[tool.uv].package = false`, installer fragments describe the checkout environment (`uv sync`) and explain why pip/Poetry do not install that harness. This preserves the common heading tree without inventing a wheel installation.
+
+Omit `distributions` for a source-only workspace without a distribution. A legacy
+unpublished PyPI declaration on a source-only uv project emits a migration warning
+and contributes no badges, downloads, or project links. Remove the declaration and
+rerender the README. A published PyPI declaration conflicts with `package = false`.
+Each publishable member can declare its own PyPI project in its own manifest.
