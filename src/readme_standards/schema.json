@@ -4,9 +4,29 @@
   "title": "tool.readme_standards configuration",
   "type": "object",
   "additionalProperties": false,
-  "required": ["policy", "brand", "brand_catalog", "repository", "ref", "package_path", "layer", "lifecycle", "license_file", "examples", "statuses"],
+  "required": ["policy", "brand", "brand_catalog", "repository", "ref", "package_path", "license_file"],
+  "allOf": [
+    {
+      "if": {"properties": {"policy": {"const": "workspace-guide-v1"}}},
+      "then": {
+        "required": ["title"],
+        "not": {"anyOf": [{"required": ["distributions"]}, {"required": ["examples"]}]},
+        "properties": {"package_path": {"const": "."}}
+      },
+      "else": {
+        "required": ["layer", "lifecycle", "examples", "statuses"],
+        "not": {"anyOf": [{"required": ["title"]}, {"required": ["description"]}, {"required": ["license"]}, {"required": ["workspace_version"]}, {"required": ["ci_workflow"]}]},
+        "properties": {"statuses": {"required": ["readme", "tests", "certification", "governance", "evidence"]}}
+      }
+    }
+  ],
   "properties": {
-    "policy": {"const": "package-guide-v1"},
+    "policy": {"enum": ["package-guide-v1", "workspace-guide-v1"]},
+    "title": {"type": "string", "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"},
+    "description": {"type": "string", "minLength": 1},
+    "license": {"type": "string", "minLength": 1},
+    "workspace_version": {"type": "string", "minLength": 1},
+    "ci_workflow": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+\\.ya?ml$"},
     "readme": {"type": "string", "minLength": 1, "default": "README.md"},
     "brand": {"type": "string", "minLength": 1},
     "brand_catalog": {"type": "string", "minLength": 1},
@@ -50,7 +70,6 @@
     },
     "statuses": {
       "type": "object", "additionalProperties": false,
-      "required": ["readme", "tests", "certification", "governance", "evidence"],
       "properties": {
         "readme": {"$ref": "#/$defs/status"},
         "tests": {"$ref": "#/$defs/status"},

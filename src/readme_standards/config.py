@@ -14,6 +14,8 @@ from urllib.parse import unquote, urlsplit
 from jsonschema import Draft202012Validator, FormatChecker
 from packaging.utils import canonicalize_name
 
+from .policy import POLICIES, WORKSPACE_POLICY_VERSION, ReadmePolicy
+
 
 class ConfigurationError(ValueError):
     """A package cannot be audited until its configuration is corrected."""
@@ -33,7 +35,29 @@ class Package:
 
     @property
     def name(self) -> str:
-        return self.project["name"]
+        return self.settings["title"] if self.is_workspace else self.project["name"]
+
+    @property
+    def policy(self) -> ReadmePolicy:
+        return POLICIES[self.settings["policy"]]
+
+    @property
+    def is_workspace(self) -> bool:
+        return self.settings["policy"] == WORKSPACE_POLICY_VERSION
+
+    @property
+    def version(self) -> str | None:
+        return (
+            self.settings.get("workspace_version") if self.is_workspace else self.project["version"]
+        )
+
+    @property
+    def description(self) -> str:
+        return self.settings.get("description", self.project.get("description", ""))
+
+    @property
+    def license(self) -> str:
+        return self.settings.get("license", self.project.get("license", ""))
 
     @property
     def readme(self) -> Path:
@@ -82,30 +106,40 @@ def load_package(root: Path) -> Package:
                     f"{'.'.join(map(str, e.path)) or 'configuration'}: {e.message}" for e in errors
                 )
             )
-        if not isinstance(project.get("name"), str) or not project["name"]:
-            raise ConfigurationError("[project].name is required")
-        for key in ("description", "requires-python"):
-            if not isinstance(project.get(key), str) or not project[key].strip():
-                raise ConfigurationError(f"[project].{key} must be a nonempty string")
-        if not isinstance(project.get("version"), str):
-            raise ConfigurationError(
-                "[project].version must be explicit; dynamic versions need an adapter"
-            )
-        license_value = project.get("license")
+        workspace = settings["policy"] == WORKSPACE_POLICY_VERSION
+        if workspace:
+            if "workspace" not in data.get("tool", {}).get("uv", {}):
+                raise ConfigurationError("workspace-guide-v1 requires [tool.uv.workspace]")
+            description = settings.get("description", project.get("description"))
+            if not isinstance(description, str) or not description.strip():
+                raise ConfigurationError("workspace description is required")
+        else:
+            if not isinstance(project.get("name"), str) or not project["name"]:
+                raise ConfigurationError("[project].name is required")
+            for key in ("description", "requires-python"):
+                if not isinstance(project.get(key), str) or not project[key].strip():
+                    raise ConfigurationError(f"[project].{key} must be a nonempty string")
+            if not isinstance(project.get("version"), str):
+                raise ConfigurationError(
+                    "[project].version must be explicit; dynamic versions need an adapter"
+                )
+        license_value = settings.get("license", project.get("license"))
         if not isinstance(license_value, str) or not license_value.strip():
-            raise ConfigurationError("[project].license must be an SPDX expression string")
+            raise ConfigurationError("license must be an SPDX expression string")
         readme = settings.get("readme", "README.md")
         declared_readme = project.get("readme")
         if isinstance(declared_readme, dict):
             declared_readme = declared_readme.get("file")
-        if declared_readme != readme:
+        if not workspace and declared_readme != readme:
             raise ConfigurationError("[project].readme must reference the configured README file")
         if (
             PurePosixPath(settings["package_path"]).is_absolute()
             or ".." in PurePosixPath(settings["package_path"]).parts
         ):
             raise ConfigurationError("package_path must be repository-relative without '..'")
-        installable = data.get("tool", {}).get("uv", {}).get("package", True) is not False
+        installable = (
+            not workspace and data.get("tool", {}).get("uv", {}).get("package") is not False
+        )
         declarations = settings.get("distributions", {})
         pypi = declarations.get("pypi")
         if installable and not declarations:
@@ -130,7 +164,7 @@ def load_package(root: Path) -> Package:
                     identity = re.escape(distribution["name"])
                     if not re.search(r"(?<![\w.@-])" + identity + r"(?![\w.@-])", target, re.I):
                         raise ConfigurationError(f"{key} must identify this exact distribution")
-        for status in settings["statuses"].values():
+        for status in settings.get("statuses", {}).values():
             label = status["label"].casefold()
             if (
                 label not in {"not certified", "not applicable"}
@@ -192,8 +226,11 @@ def discover(root: Path, all_packages: bool = False) -> list[Path]:
                 data = tomllib.loads((path / "pyproject.toml").read_text("utf-8-sig"))
             except (OSError, ValueError) as error:
                 raise ConfigurationError(f"invalid manifest {path}: {error}") from error
-            if "project" in data:
+            settings = data.get("tool", {}).get("readme_standards", {})
+            if "project" in data or (
+                isinstance(settings, dict) and settings.get("policy") == WORKSPACE_POLICY_VERSION
+            ):
                 found.append(path)
     if not found:
-        raise ConfigurationError("inventory contains no [project] package manifests")
+        raise ConfigurationError("inventory contains no package or workspace manifests")
     return found

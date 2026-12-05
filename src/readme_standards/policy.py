@@ -1,8 +1,9 @@
 """One ordered policy shared by scaffolding, repair, checking, and documentation."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 POLICY_VERSION = "package-guide-v1"
+WORKSPACE_POLICY_VERSION = "workspace-guide-v1"
 LEGACY_INSTALLATION_TITLES = {"uv": "uv", "pip": "pip", "Poetry": "poetry"}
 
 
@@ -13,6 +14,14 @@ class Section:
     level: int
     parent: str
     content: str = "authored"
+
+
+@dataclass(frozen=True)
+class ReadmePolicy:
+    sections: tuple[Section, ...]
+    regions: dict[str, str]
+    navigation: tuple[tuple[str, str], ...]
+    legacy_titles: dict[str, str] = field(default_factory=dict)
 
 
 # H1 is always the manifest distribution name, the only variable heading label.
@@ -88,8 +97,54 @@ SECTIONS = (
 )
 
 
-def outline(package_name: str = "<package name>") -> list[dict]:
+WORKSPACE_SECTIONS = (
+    Section("overview", "Overview", 2, "package"),
+    Section("packages", "Packages", 2, "package", "generated"),
+    Section("development-setup", "Development Setup", 2, "package"),
+    Section("validation", "Validation", 2, "package"),
+    Section("contributing", "Contributing", 2, "package"),
+    Section("governance", "Governance", 2, "package"),
+    Section("license-and-attribution", "License and Attribution", 2, "package", "container"),
+    Section("license", "License", 3, "license-and-attribution", "generated"),
+    Section("notices", "Notices", 3, "license-and-attribution", "generated"),
+)
+
+LEGAL_REGIONS = {"license": "license", "notices": "notices"}
+POLICIES = {
+    POLICY_VERSION: ReadmePolicy(
+        SECTIONS,
+        {
+            "uv": "installation.uv",
+            "pip": "installation.pip",
+            "poetry": "installation.poetry",
+            "example": "example.quick-start",
+            "common-workflows": "example.usage",
+            "entry-points": "entry-points",
+            "project-links": "project-links",
+            **LEGAL_REGIONS,
+        },
+        (
+            ("Overview", "overview"),
+            ("Installation", "installation"),
+            ("Quick Start", "quick-start"),
+            ("Usage", "usage"),
+            ("API", "public-api-and-import-surfaces"),
+            ("Contributing", "contributing"),
+            ("Governance", "governance"),
+            ("License", "license"),
+        ),
+        LEGACY_INSTALLATION_TITLES,
+    ),
+    WORKSPACE_POLICY_VERSION: ReadmePolicy(
+        WORKSPACE_SECTIONS,
+        {"packages": "workspace.members", **LEGAL_REGIONS},
+        tuple((section.title, section.id) for section in WORKSPACE_SECTIONS if section.level == 2),
+    ),
+}
+
+
+def outline(package_name: str = "<package name>", *, policy: str = POLICY_VERSION) -> list[dict]:
     """Return the complete ordered heading tree, including content ownership."""
     return [dict(id="package", title=package_name, level=1, parent=None, content="generated")] + [
-        asdict(section) for section in SECTIONS
+        asdict(section) for section in POLICIES[policy].sections
     ]

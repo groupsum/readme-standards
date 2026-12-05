@@ -8,8 +8,8 @@ from pathlib import Path
 
 from .config import ConfigurationError, Package, load_package
 from .document import PARSER, block, parse, visible
-from .policy import LEGACY_INSTALLATION_TITLES, SECTIONS, outline
-from .render import SECTION_REGIONS, fragments, region_spans
+from .policy import outline
+from .render import fragments, region_spans
 
 
 @dataclass(frozen=True)
@@ -47,11 +47,12 @@ def check(package: Package) -> list[Diagnostic]:
     text = path.read_text("utf-8-sig")
     headings, separators = parse(text)
     if headings and "".join(text.splitlines(keepends=True)[: headings[0].line - 1]).strip():
-        fail("heading.preamble", "the package-name H1 must be the first document element")
-    expected = outline(package.name)
+        fail("heading.preamble", "the guide title H1 must be the first document element")
+    policy = package.policy
+    expected = outline(package.name, policy=package.settings["policy"])
     by_title = {row["title"]: row for row in expected[1:]}
     by_id = {row["id"]: row for row in expected}
-    by_title.update({title: by_id[key] for title, key in LEGACY_INSTALLATION_TITLES.items()})
+    by_title.update({title: by_id[key] for title, key in policy.legacy_titles.items()})
     order = {row["id"]: i for i, row in enumerate(expected)}
 
     def row_for(heading):
@@ -143,7 +144,7 @@ def check(package: Package) -> list[Diagnostic]:
             owner = (
                 "package"
                 if name == "branding"
-                else next(key for key, region in SECTION_REGIONS.items() if region == name)
+                else next(key for key, region in policy.regions.items() if region == name)
             )
             owner_title = next(row["title"] for row in expected if row["id"] == owner)
             actual_heading = next((h for h in reversed(headings) if h.line <= line), None)
@@ -160,7 +161,7 @@ def check(package: Package) -> list[Diagnostic]:
             if text[title_end:start].strip():
                 fail(
                     "branding.position",
-                    "branding must appear immediately after the package-name H1",
+                    "branding must appear immediately after the guide title H1",
                 )
             if len(headings) > 1:
                 next_start = sum(
@@ -173,7 +174,7 @@ def check(package: Package) -> list[Diagnostic]:
                     )
     except (ConfigurationError, OSError, ValueError) as error:
         fail("generated.invalid", str(error))
-    authored = {s.title: s for s in SECTIONS if s.content == "authored"}
+    authored = {s.title: s for s in policy.sections if s.content == "authored"}
     seen_bodies = {}
     for heading in headings:
         if heading.level == 1 or heading.title not in authored:
@@ -206,7 +207,7 @@ def check(package: Package) -> list[Diagnostic]:
                     heading.line,
                 )
             seen_bodies[normalized] = heading.title
-    for key, example in package.settings["examples"].items():
+    for key, example in package.settings.get("examples", {}).items():
         for field in ("source", "expected_stdout", "test"):
             if field not in example:
                 continue
@@ -233,14 +234,14 @@ def check(package: Package) -> list[Diagnostic]:
             source = package.local(package.settings[field])
             if not source.is_file() or not source.read_bytes().strip():
                 fail("legal.missing", f"{field} must reference a nonempty file")
-    for key, status in package.settings["statuses"].items():
+    for key, status in package.settings.get("statuses", {}).items():
         if "evidence_file" in status:
             try:
                 evidence = json.loads(package.local(status["evidence_file"]).read_text("utf-8"))
                 if (
                     not isinstance(evidence, dict)
                     or evidence.get("package") != package.name
-                    or evidence.get("version") != package.project["version"]
+                    or evidence.get("version") != package.version
                     or evidence.get("policy") != package.settings["policy"]
                     or evidence.get("status") != "passed"
                     or not evidence.get("checks")

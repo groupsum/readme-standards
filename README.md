@@ -6,7 +6,7 @@
 <p align="center">Versioned package README generation, authoring checks, and pytest gates.</p>
 <p align="center">
 <a href="https://pypi.org/project/readme-standards/"><img alt="pypi: readme-standards" src="https://img.shields.io/pypi/v/readme-standards?labelColor=292421&amp;color=994525"></a>
-<a href="https://github.com/groupsum/readme-standards/blob/master/pyproject.toml"><img alt="Source version: 0.1.8" src="https://img.shields.io/static/v1?label=Source%20version&amp;message=0.1.8&amp;labelColor=292421&amp;color=994525"></a>
+<a href="https://github.com/groupsum/readme-standards/blob/master/pyproject.toml"><img alt="Source version: 0.2.0" src="https://img.shields.io/static/v1?label=Source%20version&amp;message=0.2.0&amp;labelColor=292421&amp;color=994525"></a>
 <a href="https://github.com/groupsum/readme-standards/blob/master/pyproject.toml"><img alt="Python: &gt;=3.11" src="https://img.shields.io/static/v1?label=Python&amp;message=%3E%3D3.11&amp;labelColor=292421&amp;color=994525"></a>
 <a href="https://github.com/groupsum/readme-standards/blob/master/pyproject.toml"><img alt="Layer: developer-tools" src="https://img.shields.io/static/v1?label=Layer&amp;message=developer-tools&amp;labelColor=292421&amp;color=994525"></a>
 <a href="https://github.com/groupsum/readme-standards/blob/master/README.md#lifecycle-and-migration"><img alt="Lifecycle: active" src="https://img.shields.io/static/v1?label=Lifecycle&amp;message=active&amp;labelColor=292421&amp;color=24654A"></a>
@@ -149,7 +149,7 @@ Keep authored explanations in README.md and runnable examples in maintained sour
 
 ### What It Owns
 
-This package owns the package-guide-v1 outline, its configuration schema, managed fragment generation, diagnostics, and pytest adapter. Package authors own behavioral claims and prose; repository maintainers own shared branding and governance declarations.
+This package owns the versioned package and workspace guide outlines, configuration validation, generated fragments, diagnostics, and pytest adapter. Package authors own behavioral claims and prose. Repository maintainers own shared branding and governance declarations.
 
 ### Public API and Import Surfaces
 
@@ -172,7 +172,7 @@ Pytest loads the plugin through its pytest11 entry point. CI and developer tools
 
 ### Extensions
 
-Version 0.1 provides no third-party policy or manifest-adapter hook. Propose new ecosystem adapters and policy versions through reviewed contributions. All package-guide-v1 heading labels remain fixed.
+Propose new ecosystem adapters and policy versions through reviewed contributions. The workspace guide applies to uv repository roots. See the [workspace configuration](docs/configuration.md#workspace-guide-v1) and the [versioned outlines](docs/outline.md).
 
 ---
 

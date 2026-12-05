@@ -2,6 +2,8 @@
 
 Every row is required once. H1 is the manifest package name; every other label is literal. No optional headings, H5/H6, or extra package-specific headings are allowed. Place exactly one `---` before each H2, including Overview after branding. Container introductions are optional; their child sections are required.
 
+For a uv repository root, use [the workspace guide](#workspace-guide-v1-outline).
+
 | Level | Exact label | Parent ID | Content owner |
 | --- | --- | --- | --- |
 | H1 | &lt;package name> | none | generated |
@@ -69,3 +71,22 @@ Every row is required once. H1 is the manifest package name; every other label i
 - `example`: maintained source is rendered in a managed region; source, an expected-output or successful-exit contract, and a test reference are required. Explanatory prose outside the region is optional.
 
 These mechanical checks do not judge semantic truth. Review claims and run installed examples. More detailed obligations for prose are described in docs/authoring.md.
+
+## Workspace-guide-v1 outline
+
+| Level | Exact label | Content owner |
+| --- | --- | --- |
+| H1 | Configured workspace title | Generated branding |
+| H2 | Overview | Authored |
+| H2 | Packages | Generated from locked uv membership |
+| H2 | Development Setup | Authored |
+| H2 | Validation | Authored |
+| H2 | Contributing | Authored |
+| H2 | Governance | Authored |
+| H2 | License and Attribution | Container |
+| H3 | License | Generated |
+| H3 | Notices | Generated |
+
+Use one `---` before each H2. The generated package inventory and member guide
+links appear under Packages. Keep installation instructions for consumers in the
+appropriate member guide.

@@ -16,6 +16,8 @@ from .config import Package
 
 
 def check_wheel(package: Package, wheel: Path) -> list[Diagnostic]:
+    if package.is_workspace:
+        raise ValueError("wheel checks require the distribution's package-guide-v1 README root")
     issues = []
 
     def fail(rule: str, message: str) -> None:
