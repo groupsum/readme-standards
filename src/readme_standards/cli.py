@@ -14,31 +14,85 @@ from .ssot import ssot_badge
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="readme-standards")
-    sub = parser.add_subparsers(dest="command", required=True)
+    parser = argparse.ArgumentParser(
+        prog="readme-standards",
+        description="Validate and maintain policy-driven README files.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True, metavar="command")
+    summaries = {
+        "check": "check README structure and content without writing",
+        "scaffold": "preview a README scaffold; --write creates the file",
+        "repair": "preview managed-region repairs; --write applies them",
+        "render": "preview README regeneration; --write applies it",
+        "examples": "run declared examples against an installed wheel",
+        "schema": "print the packaged configuration JSON Schema",
+        "ssot-badge": "convert an SSOT validation report to Shields JSON",
+        "outline": "print the heading outline for a policy",
+    }
     for name in ("check", "scaffold", "repair", "render", "examples"):
-        command = sub.add_parser(name)
-        command.add_argument("--root", type=Path, default=Path.cwd())
+        command = sub.add_parser(name, help=summaries[name], description=summaries[name])
+        command.add_argument(
+            "--root",
+            type=Path,
+            default=Path.cwd(),
+            help="package or inventory root to inspect (default: current directory)",
+        )
         if name in {"check", "scaffold", "repair", "render"}:
-            command.add_argument("--all", action="store_true", dest="all_packages")
+            command.add_argument(
+                "--all",
+                action="store_true",
+                dest="all_packages",
+                help="inspect every discovered package under the root",
+            )
         if name in {"scaffold", "repair", "render"}:
             command.add_argument(
-                "--write", action="store_true", help="apply changes; default prints a diff"
+                "--write",
+                action="store_true",
+                help="apply the result; without it, print a diff only",
             )
         if name == "check":
-            command.add_argument("--format", choices=("text", "json"), default="text")
+            command.add_argument(
+                "--format",
+                choices=("text", "json"),
+                default="text",
+                help="diagnostic output format",
+            )
         if name in {"check", "examples"}:
-            command.add_argument("--wheel", type=Path, required=name == "examples")
-    sub.add_parser("schema")
-    command = sub.add_parser("ssot-badge", help="convert an SSOT validation report to Shields JSON")
-    command.add_argument("--root", type=Path, default=Path.cwd())
-    command.add_argument("--report", type=Path, required=True)
+            command.add_argument(
+                "--wheel",
+                type=Path,
+                required=name == "examples",
+                help="installed wheel to verify against the source README",
+            )
+    sub.add_parser("schema", help=summaries["schema"], description=summaries["schema"])
+    command = sub.add_parser(
+        "ssot-badge", help=summaries["ssot-badge"], description=summaries["ssot-badge"]
+    )
+    command.add_argument(
+        "--root",
+        type=Path,
+        default=Path.cwd(),
+        help="package root whose metadata the badge describes (default: current directory)",
+    )
+    command.add_argument(
+        "--report", type=Path, required=True, help="SSOT validation report to convert"
+    )
     command.add_argument("--commit", required=True, help="full commit SHA expected for this badge")
     command.add_argument("--policy-version", required=True, help="expected SSOT validation policy")
-    command = sub.add_parser("outline")
-    command.add_argument("--package", default="<package name>")
-    command.add_argument("--policy", choices=POLICIES, default=POLICY_VERSION)
-    command.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    command = sub.add_parser("outline", help=summaries["outline"], description=summaries["outline"])
+    command.add_argument("--package", default="<package name>", help="package name shown as the H1")
+    command.add_argument(
+        "--policy",
+        choices=POLICIES,
+        default=POLICY_VERSION,
+        help="heading policy to outline",
+    )
+    command.add_argument(
+        "--format",
+        choices=("markdown", "json"),
+        default="markdown",
+        help="outline output format",
+    )
     args = parser.parse_args(argv)
     try:
         if args.command == "schema":

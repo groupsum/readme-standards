@@ -72,3 +72,44 @@ def test_schema_and_outline_commands(capsys):
     assert json.loads(capsys.readouterr().out)["additionalProperties"] is False
     assert main(["outline", "--package", "custom", "--format", "json"]) == 0
     assert json.loads(capsys.readouterr().out)[0]["title"] == "custom"
+
+
+def _help_text(capsys, *argv):
+    with pytest.raises(SystemExit) as exit:
+        main([*argv, "--help"])
+    assert exit.value.code == 0
+    return " ".join(capsys.readouterr().out.split())
+
+
+def test_top_level_help_describes_every_command(capsys):
+    text = _help_text(capsys)
+    for name in (
+        "check",
+        "scaffold",
+        "repair",
+        "render",
+        "examples",
+        "schema",
+        "ssot-badge",
+        "outline",
+    ):
+        assert name in text
+    assert "check README structure and content without writing" in text
+    assert "preview a README scaffold; --write creates the file" in text
+    assert "preview managed-region repairs; --write applies them" in text
+    assert "preview README regeneration; --write applies it" in text
+
+
+def test_subcommand_help_explains_options(capsys):
+    text = _help_text(capsys, "repair")
+    assert "--write apply the result; without it, print a diff only" in text
+    assert "package or inventory root to inspect" in text
+    text = _help_text(capsys, "check")
+    assert "--all inspect every discovered package under the root" in text
+    assert "diagnostic output format" in text
+    assert "installed wheel to verify against the source README" in text
+    text = _help_text(capsys, "outline")
+    assert "heading policy to outline" in text
+    assert "outline output format" in text
+    text = _help_text(capsys, "ssot-badge")
+    assert "SSOT validation report to convert" in text
