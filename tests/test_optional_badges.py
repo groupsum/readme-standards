@@ -112,3 +112,18 @@ def test_ssot_badge_rejects_wrong_package_and_inconsistent_report(
     validation_report["validation"]["failures"] = ["Missing evidence"]
     with pytest.raises(ConfigurationError, match="consistent findings"):
         ssot_badge(configured_package, validation_report, "a" * 40, "v1")
+
+
+def test_governance_endpoint_uses_brand_status_colors(configured_package, validation_report):
+    configured_package.brand["badge_colors"] = {
+        "label": "121212",
+        "positive": "123456",
+        "negative": "654321",
+        "warning": "ABCDEF",
+    }
+    passing = ssot_badge(configured_package, validation_report, "a" * 40, "v1")
+    assert passing["labelColor"] == "121212"
+    assert passing["color"] == "123456"
+    assert ssot_badge(configured_package, validation_report, "b" * 40, "v1")["color"] == "ABCDEF"
+    validation_report["validation"].update(passed=False, failures=["missing evidence"])
+    assert ssot_badge(configured_package, validation_report, "a" * 40, "v1")["color"] == "654321"

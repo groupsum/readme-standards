@@ -13,6 +13,10 @@ from .render import diff, render, repair
 from .ssot import ssot_badge
 
 
+def _table_cell(value: object) -> str:
+    return str(value).replace("|", "\\|")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="readme-standards")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -57,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
                 print("| Level | Heading | Parent | Content |\n| --- | --- | --- | --- |")
                 for row in rows:
                     print(
-                        f"| H{row['level']} | {row['title']} | {row['parent'] or 'none'} | {row['content']} |"
+                        f"| H{row['level']} | {_table_cell(row['title'])} | "
+                        f"{_table_cell(row['parent'] or 'none')} | {_table_cell(row['content'])} |"
                     )
             return 0
         if args.command == "examples":

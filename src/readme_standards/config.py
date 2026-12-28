@@ -21,6 +21,35 @@ class ConfigurationError(ValueError):
     """A package cannot be audited until its configuration is corrected."""
 
 
+DEFAULT_BADGE_COLORS = {
+    "label": "292421",
+    "facts": "994525",
+    "metrics": "08704E",
+    "verification": "67437E",
+    "positive": "24654A",
+    "warning": "805500",
+    "negative": "A32E46",
+    "neutral": "5F584F",
+    "planning": "245D8C",
+    "crates": "725027",
+    "npm": "A52333",
+    "discord": "5865F2",
+}
+
+
+def validate_badge_colors(overrides: object) -> dict[str, str]:
+    if not isinstance(overrides, dict):
+        raise ConfigurationError("brand.badge_colors must be a table")
+    colors = {}
+    for role, color in overrides.items():
+        if role not in DEFAULT_BADGE_COLORS:
+            raise ConfigurationError(f"unknown brand.badge_colors role: {role}")
+        if not isinstance(color, str) or not re.fullmatch(r"#?[0-9a-fA-F]{6}", color):
+            raise ConfigurationError(f"brand.badge_colors.{role} must be a six-digit hex color")
+        colors[role] = color.removeprefix("#").upper()
+    return colors
+
+
 def schema() -> dict:
     return json.loads(files("readme_standards").joinpath("schema.json").read_text("utf-8"))
 
@@ -32,6 +61,10 @@ class Package:
     settings: dict
     brand: dict
     installable: bool = True
+
+    @property
+    def badge_colors(self) -> dict[str, str]:
+        return DEFAULT_BADGE_COLORS | self.brand.get("badge_colors", {})
 
     @property
     def name(self) -> str:
@@ -176,13 +209,18 @@ def load_package(root: Path) -> Package:
         # Catalogs may be shared above a package directory; local examples may not.
         brands = tomllib.loads(catalog.read_text("utf-8-sig"))["brands"]
         brand = brands[settings["brand"]]
-        if set(brand) != {"name", "homepage", "logo_url", "logo_alt"}:
-            raise ConfigurationError("brand requires exactly name, homepage, logo_url, logo_alt")
+        required = {"name", "homepage", "logo_url", "logo_alt"}
+        if not isinstance(brand, dict) or set(brand) - {"badge_colors"} != required:
+            raise ConfigurationError(
+                "brand requires name, homepage, logo_url, logo_alt and allows optional badge_colors"
+            )
+        if not all(isinstance(brand[k], str) and brand[k].strip() for k in required):
+            raise ConfigurationError("brand fields must be nonempty strings")
         for key in ("homepage", "logo_url"):
             if urlsplit(brand[key]).scheme != "https" or not urlsplit(brand[key]).netloc:
                 raise ConfigurationError(f"brand {key} must be an absolute HTTPS URL")
-        if not all(isinstance(v, str) and v.strip() for v in brand.values()):
-            raise ConfigurationError("brand fields must be nonempty strings")
+        if "badge_colors" in brand:
+            brand["badge_colors"] = validate_badge_colors(brand["badge_colors"])
         package = Package(root, project, settings, brand, installable)
         package.readme  # Validate containment, including symlinks.
         for key in ("license_file", "notice_file"):
@@ -212,6 +250,12 @@ def discover(root: Path, all_packages: bool = False) -> list[Path]:
             )
         except (OSError, ValueError) as error:
             raise ConfigurationError(f"cannot read inventory settings: {error}") from error
+        if not isinstance(exclusions, list) or not all(
+            isinstance(item, str) and item for item in exclusions
+        ):
+            raise ConfigurationError(
+                'inventory setting "exclude" must be an array of nonempty strings'
+            )
     found = []
     ignored = {".git", ".venv", "venv", "node_modules", "dist", "build", "__pycache__"}
     for current, dirs, names in os.walk(root, followlinks=False):

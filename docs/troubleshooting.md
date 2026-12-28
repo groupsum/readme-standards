@@ -36,9 +36,10 @@ failure until you write package-specific prose.
 
 ### `heading.preamble: the guide title H1 must be the first document element`
 
-Put the H1 at the top of the file. Badges, HTML, comments or explanatory paragraphs belong
-after the title, inside the generated branding block or under the Overview section. If the
-preamble is intentional content, move it under its policy heading instead of deleting it.
+Start the file with the H1. Move your introduction under Overview and other authored
+content under the relevant policy heading. For badge or logo changes, edit the package
+settings or brand catalog and preview the result with `readme-standards render`.
+Rendering overwrites manual edits inside the generated branding block.
 
 ### `content.missing: ... needs authored explanation or an explicit applicability statement`
 
@@ -98,8 +99,9 @@ the preview.
 
 ### `config: positive status labels require an evidence_file`
 
-A status label containing `verified`, `certified`, `passed` or `passing` is a positive
-claim. Point it at a package-local JSON evidence file:
+The words `verified`, `certified`, `pass`, `passed` and `passing` trigger an evidence
+requirement regardless of case. The exact label `not certified` is exempt.
+Point positive claims at a package-local JSON evidence file.
 
 ```toml
 [tool.readme_standards.statuses.tests]
@@ -112,12 +114,19 @@ The file must identify the package, version and policy, and include a passing st
 nonempty `checks` value. If no such evidence exists, use a neutral label instead of
 overstating the result.
 
+## Before running project commands
+
+`uv sync`, `uv build` and `uv run pytest` can execute project or dependency code.
+Run these commands locally only for trusted checkouts and dependencies. For untrusted
+contributions, use an isolated CI runner without secrets. A virtual environment alone
+does not sandbox code.
+
 ## Workspace metadata and lockfile failures
 
 A `workspace-guide-v1` root reads its member list with locked uv metadata. Typical finding:
 
 ```text
-README.md:12: generated.invalid: cannot read
+README.md:1: generated.invalid: cannot read locked uv workspace metadata: ...
 ```
 
 Common causes and fixes:
@@ -138,11 +147,11 @@ Common causes and fixes:
 ### `wheel.readme: wheel description differs from source README`
 
 The wheel was built before the README changed, or it embeds a different README file.
-Rebuild after the final render:
+From the trusted package root, rebuild after the final render. Substitute the actual wheel filename.
 
 ```bash
 uv build --wheel
-readme-standards check --root path/to/package --wheel dist/example-0.1.0-py3-none-any.whl
+readme-standards check --root . --wheel dist/example-0.1.0-py3-none-any.whl
 ```
 
 The diagnostic path is the wheel, not the source README. Related wheel findings have the
@@ -157,14 +166,16 @@ Do not patch the wheel by hand. Fix the manifest or source file and rebuild.
 
 ## Verifying a fix
 
-Use the same checks CI runs:
+From the package root, run the checks below with the actual wheel filename.
+Run pytest only in a trusted checkout or an isolated CI runner without secrets.
 
 ```bash
-readme-standards check --root path/to/package
-readme-standards check --root path/to/package --format json
-readme-standards check --root path/to/package --wheel dist/*.whl
+readme-standards check
+readme-standards check --format json
+readme-standards check --wheel dist/example-0.1.0-py3-none-any.whl
 uv run pytest --readme-standards
 ```
 
-The JSON report keeps `passed` false and the same diagnostic list, so a CI job can archive
-it without parsing stderr.
+A successful JSON check exits 0 with `"passed": true` and an empty `diagnostics` array.
+If findings remain, it exits 1 with `"passed": false` and lists them in `diagnostics`.
+For exit code 2, read stderr. There is no JSON report to parse.

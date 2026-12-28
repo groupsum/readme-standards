@@ -38,7 +38,8 @@ def check_wheel(package: Package, wheel: Path) -> list[Diagnostic]:
                 fail("wheel.name", "wheel name does not match manifest")
             if message.get("Version") != package.project["version"]:
                 fail("wheel.version", "wheel version does not match manifest")
-            if not message.get("Description-Content-Type", "").startswith("text/markdown"):
+            content_type = message.get("Description-Content-Type", "").split(";", 1)[0]
+            if content_type.strip().lower() != "text/markdown":
                 fail("wheel.content-type", "wheel README must declare text/markdown")
             body = message.get_payload(decode=True).decode("utf-8")
             if not isinstance(body, str) or body.replace("\r\n", "\n").rstrip(

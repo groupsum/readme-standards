@@ -40,6 +40,54 @@ Pytest plugin autoload/entry points and custom Items are documented in the
 [official plugin guide](https://docs.pytest.org/en/stable/how-to/writing_plugins.html) and
 [non-Python test example](https://docs.pytest.org/en/stable/example/nonpython.html).
 
+## Reading CLI results in CI
+
+Run `readme-standards check --format json > report.json`. Capture the exit code
+before parsing the file. If your shell stops on a nonzero exit, run the check
+inside an `if` so the job can still collect diagnostics.
+
+| Exit code | Meaning | What to do |
+| --- | --- | --- |
+| 0 | The check passed. A successful preview also returns 0. | For a check, read the report from stdout. A preview only shows proposed changes. |
+| 1 | Validation found problems. | Read the JSON report from stdout and surface its diagnostics before failing the job. |
+| 2 | Usage error or handled operational error, such as an invalid format option. | Read stderr. There is no JSON report to parse. |
+
+With the default text format, a passing check prints a summary to stdout and
+validation findings go to stderr. Keep stderr separate from the JSON stream.
+
+A passing check for one package produces:
+
+```json
+{
+  "packages": 1,
+  "passed": true,
+  "diagnostics": []
+}
+```
+
+An extra heading can produce this report (the checkout path is illustrative):
+
+```json
+{
+  "packages": 1,
+  "passed": false,
+  "diagnostics": [
+    {
+      "path": "/work/example/README.md",
+      "line": 300,
+      "rule": "heading.extra",
+      "message": "unexpected heading 'Unexpected section'"
+    }
+  ]
+}
+```
+
+`packages` counts package roots checked, including those with findings.
+`passed` is true when `diagnostics`, the list of findings, is empty.
+Each finding identifies the file (`path`) and source line (`line`). Use the
+`rule` identifier to group findings and display the human-readable `message`
+alongside the location.
+
 ## Local verification
 
 ```bash
@@ -49,8 +97,8 @@ uv run ruff format --check .
 uv run pytest --readme-standards
 uv build
 uv run twine check dist/*
-uv run readme-standards check --wheel dist/readme_standards-0.2.0-py3-none-any.whl
-uv run readme-standards examples --wheel dist/readme_standards-0.2.0-py3-none-any.whl
+uv run readme-standards check --wheel dist/readme_standards-0.3.0-py3-none-any.whl
+uv run readme-standards examples --wheel dist/readme_standards-0.3.0-py3-none-any.whl
 ```
 
 The final command installs the wheel and its normal dependencies in a new temporary venv,
