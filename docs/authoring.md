@@ -2,6 +2,8 @@
 
 All headings are generated from the policy; only the guide's H1 varies. Keep prose
 directly in README.md. There is no required second copy of that prose in YAML or section files.
+If a check fails, see [Troubleshooting](troubleshooting.md) for the common diagnostics and
+their fixes.
 
 ## Ownership
 
