@@ -82,6 +82,33 @@ def test_wheel_rejects_a_mismatched_license_expression(package, tmp_path):
     assert {d.rule for d in issues} == {"wheel.license"}
 
 
+@pytest.mark.parametrize("filename", ["LICENSE", "NOTICE"])
+@pytest.mark.parametrize("wheel_eol,source_eol", [(b"\n", b"\r\n"), (b"\r\n", b"\n")])
+def test_wheel_accepts_legal_line_ending_conversion(
+    package, tmp_path, filename, wheel_eol, source_eol
+):
+    document = package.local(filename)
+    lines = [b"First line", b"Second line", b""]
+    document.write_bytes(wheel_eol.join(lines))
+    archive = wheel(package, tmp_path)
+    document.write_bytes(source_eol.join(lines))
+
+    assert check_wheel(package, archive) == []
+
+
+@pytest.mark.parametrize("filename", ["LICENSE", "NOTICE"])
+@pytest.mark.parametrize("changed", [b"Edited\r\n", b"Terms \r\n", b"Terms", b"Terms\r"])
+def test_wheel_rejects_other_legal_document_changes(package, tmp_path, filename, changed):
+    document = package.local(filename)
+    document.write_bytes(b"Terms\n")
+    archive = wheel(package, tmp_path)
+    document.write_bytes(changed)
+
+    issues = check_wheel(package, archive)
+    assert [issue.rule for issue in issues] == ["wheel.legal"]
+    assert filename in issues[0].message
+
+
 def test_wheel_rejects_changed_license_contents(package, tmp_path):
     issues = check_wheel(package, wheel(package, tmp_path, license_text=b"different terms"))
     assert {d.rule for d in issues} == {"wheel.legal"}

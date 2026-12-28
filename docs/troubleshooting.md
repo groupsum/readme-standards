@@ -160,7 +160,8 @@ same cause:
 - `wheel.content-type` requires Markdown metadata (`text/markdown`).
 - `wheel.license` means `License-Expression` differs from `[project].license`.
 - `wheel.legal` means a declared license or notice file is absent from the wheel or differs
-  from the source file.
+  from the source file. The checker treats CRLF and LF line endings as equivalent.
+  All other bytes must match, including spaces and any final newline.
 
 Do not patch the wheel by hand. Fix the manifest or source file and rebuild.
 
