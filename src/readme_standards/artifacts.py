@@ -15,6 +15,11 @@ from .check import Diagnostic
 from .config import Package
 
 
+def _legal_bytes(data: bytes) -> bytes:
+    """Ignore Git's CRLF conversion without decoding or stripping legal text."""
+    return data.replace(b"\r\n", b"\n")
+
+
 def check_wheel(package: Package, wheel: Path) -> list[Diagnostic]:
     if package.is_workspace:
         raise ValueError("wheel checks require the distribution's package-guide-v1 README root")
@@ -57,10 +62,9 @@ def check_wheel(package: Package, wheel: Path) -> list[Diagnostic]:
                 if declared not in license_headers:
                     fail("wheel.legal", f"{declared} is absent from License-File metadata")
                 target = prefix + declared
-                if (
-                    target not in archive.namelist()
-                    or archive.read(target) != package.local(declared).read_bytes()
-                ):
+                if target not in archive.namelist() or _legal_bytes(
+                    archive.read(target)
+                ) != _legal_bytes(package.local(declared).read_bytes()):
                     fail(
                         "wheel.legal",
                         f"{declared} is missing or differs from the package's legal document",
