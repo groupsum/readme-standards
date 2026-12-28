@@ -3,4 +3,4 @@
 from .policy import POLICY_VERSION, outline
 
 __all__ = ["POLICY_VERSION", "outline"]
-__version__ = "0.3.1"
+__version__ = "0.3.2"
