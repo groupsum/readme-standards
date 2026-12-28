@@ -149,3 +149,57 @@ def test_moving_region_to_wrong_section_fails(package):
     text = text.replace("### Summary\n", "### Summary\n\n" + region + "\n")
     package.readme.write_text(text, encoding="utf-8")
     assert any(d.rule == "generated.location" for d in check(package))
+
+
+def test_brand_colors_are_scoped_and_round_trip(package):
+    from readme_standards.config import load_package
+
+    original = branding(package)
+    catalog = package.root / "docs/brands.toml"
+    contents = catalog.read_text("utf-8")
+    catalog.write_text(
+        contents
+        + "\n"
+        + contents.replace("[brands.groupsum]", "[brands.green]")
+        + '\n[brands.green.badge_colors]\nlabel = "#292f34"\nfacts = "008d65"\nmetrics = "112233"\n',
+        encoding="utf-8",
+    )
+    manifest = package.root / "pyproject.toml"
+    manifest.write_text(
+        manifest.read_text("utf-8").replace('brand = "groupsum"', 'brand = "green"'),
+        encoding="utf-8",
+    )
+    green = load_package(package.root)
+    markup = branding(green)
+    assert "labelColor=292F34&amp;color=008D65" in markup
+    assert "labelColor=292F34&amp;color=112233" in markup
+    assert "labelColor=292F34&amp;color=67437E" in markup
+    assert "labelColor=292421" not in markup
+    assert "color=994525" not in markup
+    assert branding(package) == original
+    assert any(d.rule == "generated.stale" for d in check(green))
+    updated = render(package.readme.read_text("utf-8"), green)
+    green.readme.write_text(updated, encoding="utf-8")
+    assert render(updated, green) == updated
+    assert check(green) == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        'badge_colors = "green"',
+        'badge_colors.facts = "#abc"',
+        "badge_colors.label = 123456",
+        'badge_colors.facts = "123456&color=red"',
+        'badge_colors.facts = "#ZZZZZZ"',
+        'badge_colors.fact = "123456"',
+        "badge_colors.unknown = {}",
+    ],
+)
+def test_invalid_brand_colors_fail_loading(package, value):
+    from readme_standards.config import load_package
+
+    with (package.root / "docs/brands.toml").open("a", encoding="utf-8") as stream:
+        stream.write(f"\n{value}\n")
+    with pytest.raises(ConfigurationError, match="badge_colors"):
+        load_package(package.root)

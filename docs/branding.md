@@ -66,3 +66,40 @@ review remains necessary. Private repositories may need a public brand-asset hos
 
 See [badge configuration](configuration.md#optional-community-and-ssot-governance-badges)
 for community links and publishing SSOT Registry validation results.
+
+## Brand badge colors
+
+Add a `badge_colors` table to the selected brand in the catalog. Both workspace and
+package READMEs use the selected brand. Each entry is optional. For example, to
+change the label and fact backgrounds for one brand while preserving status colors:
+
+```toml
+[brands.groupsum.badge_colors]
+label = "#292F34"
+facts = "#008D65"
+```
+
+Use quoted six-digit hexadecimal RGB strings, with or without a leading `#`.
+The renderer uses uppercase hex without the prefix. Unknown keys and invalid colors
+fail configuration loading. Omitted keys keep the following defaults.
+
+| Role | Default | Applies to |
+| --- | --- | --- |
+| label | 292421 | Label background for generated badges |
+| facts | 994525 | Workspace, published PyPI version, source version, Python, layer, license and notice |
+| metrics | 08704E | Generated download counts and README hits |
+| verification | 67437E | Checks, governance, evidence, GHCR, experimental, partial and Crude |
+| positive | 24654A | Active, verified and passing |
+| warning | 805500 | Unpublished, deprecated, not certified and stale |
+| negative | A32E46 | Retired and failing |
+| neutral | 5F584F | Unavailable, not applicable and GitHub Discussions |
+| planning | 245D8C | Planning lifecycle |
+| crates | 725027 | Published crates.io version |
+| npm | A52333 | Published npm version |
+| discord | 5865F2 | Discord |
+
+Choose colors that remain readable with white badge text. The SSOT endpoint JSON
+uses the selected label and status colors. Custom metric images, GitHub workflow
+images and externally hosted endpoints keep their own styling. Regenerate with
+`readme-standards render --root . --all --write` and verify with
+`readme-standards check --root . --all`.

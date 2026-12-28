@@ -139,3 +139,14 @@ def test_workspace_repair_refuses_an_unmapped_heading(workspace):
     old = package.readme.read_text("utf-8") + "\n## Architecture\n\nKeep this prose.\n"
     with pytest.raises(ConfigurationError, match="unknown heading 'Architecture'"):
         repair(old, package)
+
+
+def test_workspace_badges_follow_brand_palette(workspace):
+    with (workspace / "brands.toml").open("a", encoding="utf-8") as stream:
+        stream.write('\n[brands.groupsum.badge_colors]\nlabel="292F34"\nfacts="#008D65"\n')
+    package = load_package(workspace)
+    guide = render(package.readme.read_text("utf-8"), package)
+    assert guide.count("labelColor=292F34&amp;color=008D65") == 2
+    assert "994525" not in guide
+    assert "/actions/workflows/ci.yml/badge.svg?branch=master" in guide
+    assert render(guide, package) == guide

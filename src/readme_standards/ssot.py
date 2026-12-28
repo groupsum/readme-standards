@@ -3,7 +3,6 @@
 import re
 
 from .config import ConfigurationError, Package
-from .render import AMBER, GREEN, LABEL_COLOR, RED
 
 
 def ssot_badge(package: Package, report: object, commit: str, policy_version: str) -> dict:
@@ -47,16 +46,17 @@ def ssot_badge(package: Package, report: object, commit: str, policy_version: st
             "SSOT validation result requires a registry path and consistent findings"
         )
 
+    colors = package.badge_colors
     if (report_commit, report_policy) != (commit, policy_version):
-        message, color = "stale", AMBER
+        message, color = "stale", colors["warning"]
     elif validation["passed"]:
-        message, color = "passing", GREEN
+        message, color = "passing", colors["positive"]
     else:
-        message, color = "failing", RED
+        message, color = "failing", colors["negative"]
     return {
         "schemaVersion": 1,
         "label": "SSOT Governance",
         "message": message,
         "color": color,
-        "labelColor": LABEL_COLOR,
+        "labelColor": colors["label"],
     }

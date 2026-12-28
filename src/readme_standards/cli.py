@@ -13,6 +13,10 @@ from .render import diff, render, repair
 from .ssot import ssot_badge
 
 
+def _table_cell(value: object) -> str:
+    return str(value).replace("|", "\\|")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="readme-standards",
@@ -24,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
         "scaffold": "preview a README scaffold; --write creates the file",
         "repair": "preview managed-region repairs; --write applies them",
         "render": "preview README regeneration; --write applies it",
-        "examples": "run declared examples against an installed wheel",
+        "examples": "install a trusted wheel and its dependencies, then run declared example code",
         "schema": "print the packaged configuration JSON Schema",
         "ssot-badge": "convert an SSOT validation report to Shields JSON",
         "outline": "print the heading outline for a policy",
@@ -62,7 +66,12 @@ def main(argv: list[str] | None = None) -> int:
                 "--wheel",
                 type=Path,
                 required=name == "examples",
-                help="installed wheel to verify against the source README",
+                help=(
+                    "path to a .whl archive to inspect without installing it"
+                    if name == "check"
+                    else "path to a .whl archive to install in a temporary environment. "
+                    "Use only trusted projects and wheels. The environment is not a sandbox."
+                ),
             )
     sub.add_parser("schema", help=summaries["schema"], description=summaries["schema"])
     command = sub.add_parser(
@@ -111,7 +120,8 @@ def main(argv: list[str] | None = None) -> int:
                 print("| Level | Heading | Parent | Content |\n| --- | --- | --- | --- |")
                 for row in rows:
                     print(
-                        f"| H{row['level']} | {row['title']} | {row['parent'] or 'none'} | {row['content']} |"
+                        f"| H{row['level']} | {_table_cell(row['title'])} | "
+                        f"{_table_cell(row['parent'] or 'none')} | {_table_cell(row['content'])} |"
                     )
             return 0
         if args.command == "examples":

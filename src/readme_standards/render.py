@@ -5,48 +5,39 @@ import html
 import re
 from urllib.parse import quote
 
-from .config import ConfigurationError, Package
+from .config import DEFAULT_BADGE_COLORS, ConfigurationError, Package
 from .document import PARSER, block, parse, region_errors
 from .workspace import workspace_members
 
 REGISTRY_ORDER = ("pypi", "crates", "npm", "ghcr")
-LABEL_COLOR = "292421"
-FACT_COLOR = "994525"
-METRIC_COLOR = "08704E"
-VERIFICATION_COLOR = "67437E"
-GREEN = "24654A"
-AMBER = "805500"
-RED = "A32E46"
-SLATE = "5F584F"
-
-REGISTRY_COLORS = {
-    "pypi": FACT_COLOR,
-    "crates": "725027",
-    "npm": "A52333",
-    "ghcr": VERIFICATION_COLOR,
+REGISTRY_ROLES = {
+    "pypi": "facts",
+    "crates": "crates",
+    "npm": "npm",
+    "ghcr": "verification",
 }
 REGISTRY_DOWNLOADS = {
     "pypi": ("Monthly PyPI downloads", "pypi/dm"),
     "crates": ("Total crates.io downloads", "crates/d"),
     "npm": ("Monthly npm downloads", "npm/dm"),
 }
-LIFECYCLE_COLORS = {
-    "active": GREEN,
-    "experimental": VERIFICATION_COLOR,
-    "planning": "245D8C",
-    "deprecated": AMBER,
-    "retired": RED,
+LIFECYCLE_ROLES = {
+    "active": "positive",
+    "experimental": "verification",
+    "planning": "planning",
+    "deprecated": "warning",
+    "retired": "negative",
 }
-CERTIFICATION_COLORS = {
-    "not certified": AMBER,
-    "not applicable": SLATE,
-    "partial": VERIFICATION_COLOR,
-    "verified": GREEN,
+CERTIFICATION_ROLES = {
+    "not certified": "warning",
+    "not applicable": "neutral",
+    "partial": "verification",
+    "verified": "positive",
 }
 COMMUNITY_BADGES = (
-    ("discord", "Discord", "Join", "5865F2"),
-    ("crude", "Crude", "Discuss", VERIFICATION_COLOR),
-    ("github_discussions", "GitHub Discussions", "Discuss", SLATE),
+    ("discord", "Discord", "Join", "discord"),
+    ("crude", "Crude", "Discuss", "verification"),
+    ("github_discussions", "GitHub Discussions", "Discuss", "neutral"),
 )
 
 
@@ -58,13 +49,21 @@ def badge(label: str, value: str, url: str, image: str) -> str:
     )
 
 
-def shield_badge(label: str, value: str, url: str, color: str, *, path: str | None = None) -> str:
+def shield_badge(
+    label: str,
+    value: str,
+    url: str,
+    color: str,
+    *,
+    label_color: str = DEFAULT_BADGE_COLORS["label"],
+    path: str | None = None,
+) -> str:
     if path is None:
         path = f"static/v1?label={quote(label, safe='')}&message={quote(value, safe='')}"
         separator = "&"
     else:
         separator = "?"
-    image = f"https://img.shields.io/{path}{separator}labelColor={LABEL_COLOR}&color={color}"
+    image = f"https://img.shields.io/{path}{separator}labelColor={label_color}&color={color}"
     return badge(label, value, url, image)
 
 
@@ -79,6 +78,11 @@ def registry_url(registry: str, name: str) -> str:
 
 def branding(package: Package) -> str:
     settings, project, brand = package.settings, package.project, package.brand
+    colors = package.badge_colors
+
+    def shield(label: str, value: str, url: str, role: str, *, path: str | None = None) -> str:
+        return shield_badge(label, value, url, colors[role], label_color=colors["label"], path=path)
+
     distributions = package.distributions
     facts = []
     metrics = []
@@ -94,11 +98,11 @@ def branding(package: Package) -> str:
             prefix = {"pypi": "pypi/v", "crates": "crates/v", "npm": "npm/v"}[registry]
             path = f"{prefix}/{quote(name, safe='')}"
         facts.append(
-            shield_badge(
+            shield(
                 registry,
                 name if published else f"{name} unpublished",
                 url,
-                REGISTRY_COLORS[registry] if published else AMBER,
+                REGISTRY_ROLES[registry] if published else "warning",
                 path=path,
             )
         )
@@ -113,61 +117,51 @@ def branding(package: Package) -> str:
             elif registry in REGISTRY_DOWNLOADS:
                 label, prefix = REGISTRY_DOWNLOADS[registry]
                 metrics.append(
-                    shield_badge(
-                        label, name, url, METRIC_COLOR, path=f"{prefix}/{quote(name, safe='')}"
-                    )
+                    shield(label, name, url, "metrics", path=f"{prefix}/{quote(name, safe='')}")
                 )
             else:
-                metrics.append(
-                    shield_badge("GHCR pull metrics", f"{name}: unavailable", url, SLATE)
-                )
+                metrics.append(shield("GHCR pull metrics", f"{name}: unavailable", url, "neutral"))
         else:
-            metrics.append(
-                shield_badge(f"{registry} downloads", f"{name}: unpublished", url, AMBER)
-            )
+            metrics.append(shield(f"{registry} downloads", f"{name}: unpublished", url, "warning"))
     manifest_url = package.source_url("pyproject.toml")
     python = project.get("requires-python")
     if package.is_workspace:
-        facts.append(shield_badge("Workspace", "uv", manifest_url, FACT_COLOR))
+        facts.append(shield("Workspace", "uv", manifest_url, "facts"))
         if package.version:
-            facts.append(
-                shield_badge("Workspace version", package.version, manifest_url, FACT_COLOR)
-            )
+            facts.append(shield("Workspace version", package.version, manifest_url, "facts"))
         if python:
-            facts.append(shield_badge("Workspace Python", python, manifest_url, FACT_COLOR))
+            facts.append(shield("Workspace Python", python, manifest_url, "facts"))
     else:
         facts.extend(
             [
-                shield_badge("Source version", package.version, manifest_url, FACT_COLOR),
-                shield_badge(
+                shield("Source version", package.version, manifest_url, "facts"),
+                shield(
                     "Python",
                     python if python is not None else "not declared",
                     manifest_url,
-                    FACT_COLOR if python is not None else SLATE,
+                    "facts" if python is not None else "neutral",
                 ),
-                shield_badge("Layer", settings["layer"], manifest_url, FACT_COLOR),
-                shield_badge(
+                shield("Layer", settings["layer"], manifest_url, "facts"),
+                shield(
                     "Lifecycle",
                     settings["lifecycle"],
                     package.source_url("README.md") + "#lifecycle-and-migration",
-                    LIFECYCLE_COLORS[settings["lifecycle"]],
+                    LIFECYCLE_ROLES[settings["lifecycle"]],
                 ),
             ]
         )
     facts.append(
-        shield_badge(
-            "License", package.license, package.source_url(settings["license_file"]), FACT_COLOR
-        )
+        shield("License", package.license, package.source_url(settings["license_file"]), "facts")
     )
     if "notice_file" in settings or not package.is_workspace:
         facts.append(
-            shield_badge(
+            shield(
                 "Notice",
                 "attribution" if "notice_file" in settings else "not required",
                 package.source_url(settings["notice_file"])
                 if "notice_file" in settings
                 else package.source_url(settings.get("readme", "README.md")) + "#notices",
-                FACT_COLOR if "notice_file" in settings else SLATE,
+                "facts" if "notice_file" in settings else "neutral",
             )
         )
     readme_url = package.source_url(settings.get("readme", "README.md"))
@@ -188,16 +182,16 @@ def branding(package: Package) -> str:
                 package.name,
                 readme_url,
                 f"https://hits.sh/{quote(identity, safe='/')}.svg?label=README%20hits"
-                f"&labelColor={LABEL_COLOR}&color={METRIC_COLOR}",
+                f"&labelColor={colors['label']}&color={colors['metrics']}",
             )
         )
     statuses = settings.get("statuses", {})
     evidence = [
-        shield_badge(
+        shield(
             label,
             status["label"],
             status["url"],
-            CERTIFICATION_COLORS[status["label"]] if key == "certification" else VERIFICATION_COLOR,
+            CERTIFICATION_ROLES[status["label"]] if key == "certification" else "verification",
         )
         for key, label in (
             ("readme", "README standards"),
@@ -224,8 +218,8 @@ def branding(package: Package) -> str:
             ),
         )
     community = [
-        shield_badge(label, action, url, color)
-        for key, label, action, color in COMMUNITY_BADGES
+        shield(label, action, url, role)
+        for key, label, action, role in COMMUNITY_BADGES
         if (url := settings.get("community", {}).get(key))
     ]
     rows = [
