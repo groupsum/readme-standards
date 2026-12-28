@@ -63,6 +63,75 @@ The workflow in `.github/workflows/ci.yml` runs this sequence on Linux and Windo
 read-only repository permissions. It has no publication credentials and does not publish.
 Build artifacts are uploaded for inspection. Dependency versions are locked in uv.lock.
 
+## CLI exit codes and JSON diagnostics
+
+CI jobs should branch on the exit status, not on whether output appeared:
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | Success. `check` found no diagnostics, or `scaffold`, `repair` or `render` printed a preview without `--write`. |
+| `1` | Validation findings. `check`, `examples`, or a written `scaffold`/`repair`/`render` reported at least one diagnostic. |
+| `2` | Usage or handled operational error: invalid arguments, unreadable input, an unsupported option combination, or a configuration that prevents the command from running. |
+
+Argparse usage failures also exit 2. A package configuration that is invalid but readable
+is a validation finding, not an invocation error: `check` reports it with rule `config` and
+exits 1.
+
+### JSON report
+
+`check --format json` writes one JSON object to stdout. A passing check:
+
+```json
+{
+  "packages": 1,
+  "passed": true,
+  "diagnostics": []
+}
+```
+
+A failing check still writes a complete report and exits 1:
+
+```json
+{
+  "packages": 1,
+  "passed": false,
+  "diagnostics": [
+    {
+      "path": "/work/example-package/README.md",
+      "line": 1,
+      "rule": "readme.missing",
+      "message": "required README does not exist; run scaffold"
+    }
+  ]
+}
+```
+
+- `packages` is the number of package roots checked by this invocation. It is `1` for a
+  plain `--root` check and the discovered count for `--all`.
+- `passed` is `true` exactly when `diagnostics` is empty.
+- `diagnostics` is an array, possibly empty, in finding order.
+- `path` is the absolute file the finding belongs to, usually the package README.
+- `line` is the 1-based source line; findings about a whole file use `1`.
+- `rule` is the stable identifier to filter or suppress on, such as `heading.order`,
+  `heading.missing`, `separator.count`, `config` or `readme.missing`.
+- `message` is human-readable detail. Do not parse it; safe automation should use `rule`,
+  `path` and `line`.
+
+`schema` and `outline --format json` also print JSON, but the diagnostic report shape above
+applies only to `check`.
+
+### Stdout, stderr and error reports
+
+- Passing text checks print `README standards passed for N package(s).` to stdout.
+- Failing text checks print one `path:line: rule: message` line per diagnostic to stderr.
+- JSON mode writes the report to stdout for both passing and failing checks; findings do
+  not also go to stderr.
+- Handled errors print `readme-standards: <message>` to stderr, exit 2, and produce no JSON
+  report even when `--format json` was requested.
+- `scaffold`, `repair` and `render` previews print a diff to stdout and exit 0; with
+  `--write` they exit 1 when the resulting README still has findings.
+- `examples` prints its success sentence to stdout and findings to stderr.
+
 ## Initial scope and limitations
 
 No Cargo/npm/container manifest adapter, source-distribution content parity check, remote
