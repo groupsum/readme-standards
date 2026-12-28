@@ -104,16 +104,20 @@ def run_examples(package: Package, wheel: Path) -> None:
         for name, example in package.settings["examples"].items():
             script = root / f"{name}.py"
             script.write_bytes(package.local(example["source"]).read_bytes())
-            result = subprocess.run(
-                [str(python), "-I", str(script)],
-                cwd=root,
-                env=clean_env,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                check=True,
-                timeout=example.get("timeout", 30),
-            )
+            timeout = example.get("timeout", 30)
+            try:
+                result = subprocess.run(
+                    [str(python), "-I", str(script)],
+                    cwd=root,
+                    env=clean_env,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    check=True,
+                    timeout=timeout,
+                )
+            except subprocess.TimeoutExpired as error:
+                raise ValueError(f"{name} exceeded its {timeout}-second timeout.") from error
             expected = (
                 package.local(example["expected_stdout"]).read_text("utf-8")
                 if "expected_stdout" in example
